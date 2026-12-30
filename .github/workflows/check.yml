@@ -1,0 +1,31 @@
+name: Check
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Betterleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo betterleaks.tar.gz https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_x64.tar.gz
+          echo "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac  betterleaks.tar.gz" | sha256sum -c
+          sudo tar -xzf betterleaks.tar.gz -C /usr/local/bin betterleaks
+
+      - name: Check for leaks
+        run: scripts/check-leaks
+
+      - name: Validate skills
+        if: hashFiles('skills/*/SKILL.md') != ''
+        run: gh skill publish --dry-run
+        env:
+          GH_TOKEN: ${{ github.token }}
