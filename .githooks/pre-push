@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Checks every commit that is about to leave this machine.
+# Turn it on once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+
+while read -r _ local_sha _ _; do
+  [[ $local_sha =~ ^0+$ ]] && continue # deleting a remote branch
+  scripts/check-leaks "$local_sha" --not --remotes="$1"
+done

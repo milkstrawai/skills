@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Fails if a commit contains a secret or an AWS account ID.
+# Reads commit messages, file paths, and added lines. It cannot read images.
+#
+#   scripts/check-leaks                    check every commit on every branch
+#   scripts/check-leaks <rev-list args>    check only those commits
+set -euo pipefail
+export LC_ALL=C
+cd "$(git rev-parse --show-toplevel)"
+
+example_account_ids='123456789012|111122223333|444455556666|000000000000'
+
+die() {
+  echo "check-leaks: $1" >&2
+  exit 1
+}
+
+command -v betterleaks >/dev/null || die "betterleaks is not installed. See AGENTS.md."
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+[ $# -gt 0 ] || set -- --all
+commits=$(git rev-list "$@")
+failed=0
+
+report() {
+  echo "✗ ${sha:0:12} contains $1" >&2
+  failed=1
+}
+
+for sha in $commits; do
+  # Removed lines are left out, so a commit that cleans something up can pass.
+  git show -s --format=%B "$sha" >"$tmp/commit"
+  git show --format= --unified=0 --diff-merges=first-parent --text \
+    --no-color --no-ext-diff --no-textconv "$sha" >"$tmp/patch"
+  sed -e '/^-/d' -e 's/^+//' "$tmp/patch" >>"$tmp/commit"
+
+  tr -cs '[:alnum:]' '\n' <"$tmp/commit" >"$tmp/words"
+  ids=$(grep -xE '[0-9]{12}' "$tmp/words" | grep -vxE "$example_account_ids") || [ $? -eq 1 ]
+  [ -z "$ids" ] || report "what looks like an AWS account ID"
+
+  if ! betterleaks stdin --redact --no-banner --log-level=error <"$tmp/commit" >"$tmp/secrets" 2>&1; then
+    report "a secret:"
+    cat "$tmp/secrets" >&2
+  fi
+done
+
+[ "$failed" -eq 0 ] || die "remove it from the commits above by amending or rebasing. A follow-up commit is not enough, because history is public too."
+echo "check-leaks: $(wc -w <<<"$commits" | tr -d ' ') commit(s) clean"
