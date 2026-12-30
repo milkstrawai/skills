@@ -1,0 +1,17 @@
+{
+  "name": "milkstraw",
+  "description": "Agent skills we use at MilkStraw AI.",
+  "owner": {
+    "name": "MilkStraw AI",
+    "url": "https://milkstraw.ai"
+  },
+  "plugins": [
+    {
+      "name": "milkstraw",
+      "description": "Agent skills we use at MilkStraw AI.",
+      "source": "./",
+      "homepage": "https://github.com/milkstrawai/skills",
+      "license": "MIT"
+    }
+  ]
+}
