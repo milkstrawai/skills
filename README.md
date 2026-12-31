@@ -51,6 +51,7 @@ npx skills update
 
 | Skill | What it does |
 | --- | --- |
+| [split-for-review](skills/split-for-review/SKILL.md) | Splits a change into focused PRs and small commits that reviewers can follow in order. |
 
 ## Contributing
 
