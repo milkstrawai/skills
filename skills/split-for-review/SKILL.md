@@ -46,3 +46,24 @@ Read the titles alone, then walk the patches in order once they exist. Can a rev
 During active review, put each fix and its tests in a separate commit on the PR that owns the change. After restacking, use `git range-diff` to check for unintended changes to reviewed patches. Highlight new fixes for returning reviewers.
 
 When the user asks to clean up history, fold corrections into the commits they fix. For noisy histories, compare per-file totals from `git log --numstat` and `git diff --numstat` over the same range. Inspect repeated edits for logic that gets replaced later.
+
+## Apply the split
+
+When asked to split the work, create the branches and commits locally. Push or open PRs only when authorized.
+
+For a history rewrite, preserve the implementation. Keep existing PR boundaries and order unless the user asks to change the split. Report bugs separately.
+
+Before rebuilding, record the original base, branch tips and expected remote heads. Keep the originals recoverable. Include any requested local edits in the target snapshot and protect unrelated work.
+
+1. Build one branch per PR in dependency order. Start from the agreed base or the completed tip of the parent PR. For rewrites, use temporary branches until verification passes.
+2. For each planned commit, implement that step or take its files and hunks from the snapshot. Stage only that change, inspect `git diff --cached`, then commit.
+3. If a parent branch changes, replay only the child's own commits onto the new parent tip. Repeat for each descendant in order.
+
+## Verify the result
+
+- For a rewrite, compare the original and rebuilt Git tree IDs at **every preserved PR tip** with `git rev-parse 'OLD^{tree}' 'NEW^{tree}'`. Each pair must match. A matching final tree alone can hide changes moved into the wrong PR.
+- When boundaries change, verify the combined result against the original target and inspect each new PR's diff against its parent. For independent branches, compare their combined result in an isolated checkout.
+- Check ancestry, read the commits in order and run the required checks. If independent deployment is required, verify each PR separately. Resolve unexpected differences before replacing branches or bringing in new commits from the base branch.
+- When authorized to push rewritten history, use `--force-with-lease=<ref>:<expected-sha>` per branch. Prefer `--atomic` for coordinated updates when supported. If a remote head moved, inspect the new work first. Verify published tips, PR bases and links.
+
+Return ordered commit links or local hashes. State what stayed identical, which checks ran and what remains local.
