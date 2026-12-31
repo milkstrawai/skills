@@ -25,3 +25,24 @@ Put dependencies first. Two independent PRs can share a base when either can lan
 PRs in a stack can ship together. Require independent deployment only when the user or project requires it. Mention known constraints that affect the split.
 
 Reuse an open PR where its discussion still fits. When authorized, update titles, descriptions and links. If a reviewer might think something is missing, point to the PR that covers it.
+
+## Order the commits
+
+- Write short titles that name the effect in the repository's style. Introduce a rule before its callers, then follow the user flow through its consequences.
+- Judge complexity by the decisions a reviewer must make. Matching search terms, ranking results and highlighting matches can be three commits in one file. The same test setup edit in fifteen files can be one commit.
+- When a file moves and changes substantially, commit the move first so the edits are easy to see.
+- Keep helpers with their first caller, generated files with their source, and focused tests and docs with the behavior they explain. Put fixtures with their first use and a test spanning several steps with the last step it needs.
+- Isolate irreversible changes with their safeguards. Explain subtle risks in a short commit body.
+- Show the final implementation the first time. Intermediate commits may leave the feature incomplete unless the user or project requires each to pass. If splitting further requires throwaway code, keep the larger step and explain why.
+
+## Show the review order
+
+Recommend one plan, starting with the first PR to merge. For each PR, give its base, review question, audience and commit count. List commit titles, scope, reason for the order and estimated review time in a table. Name methods or hunks when a file spans commits. Flag steps likely to exceed two minutes.
+
+Read the titles alone, then walk the patches in order once they exist. Can a reviewer understand the code and comments without looking ahead? Move explanations beside the concepts they describe. Split independent decisions and join fragments that only make sense together.
+
+## Preserve review progress
+
+During active review, put each fix and its tests in a separate commit on the PR that owns the change. After restacking, use `git range-diff` to check for unintended changes to reviewed patches. Highlight new fixes for returning reviewers.
+
+When the user asks to clean up history, fold corrections into the commits they fix. For noisy histories, compare per-file totals from `git log --numstat` and `git diff --numstat` over the same range. Inspect repeated edits for logic that gets replaced later.
